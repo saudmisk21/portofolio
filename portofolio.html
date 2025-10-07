@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Saudmisk21's Projects</title>
+  <style>
+    :root{--card-w:360px;--card-h:420px}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial}
+
+    .bg{
+      position:fixed;inset:0;background-image:url('https://4kwallpapers.com/images/walls/thumbs_3t/8846.jpg');
+      background-size:cover;background-position:center center;z-index:0;transform:translateZ(0);
+    }
+
+    .bg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.32));}
+
+    #rainCanvas{position:fixed;inset:0;z-index:5;pointer-events:none}
+
+    .stage{position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;z-index:10}
+
+    .card{
+      width:var(--card-w);height:var(--card-h);border-radius:18px;padding:28px;box-sizing:border-box;
+      background:rgba(255,255,255,0.72);box-shadow:0 10px 30px rgba(0,0,0,0.25);
+      backdrop-filter: blur(8px) saturate(120%);
+      -webkit-backdrop-filter: blur(8px) saturate(120%);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;position:relative;overflow:hidden;
+      transition:transform .14s cubic-bezier(.2,.9,.3,1);
+    }
+
+    .card h1{margin:0;font-size:22px;color:#111;font-weight:700;text-align:center}
+
+    .button-group{display:flex;flex-direction:column;gap:16px;width:100%;align-items:center}
+
+    .btn{
+      width:80%;padding:14px 0;border:none;border-radius:12px;background:rgba(255,255,255,0.9);
+      font-size:16px;font-weight:600;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.15);
+      transition:transform .15s ease,box-shadow .15s ease;background-color:rgba(255,255,255,0.8);
+    }
+
+    .btn:hover{transform:translateY(-3px);box-shadow:0 6px 18px rgba(0,0,0,0.2)}
+
+    .btn:active{transform:translateY(0);box-shadow:0 2px 6px rgba(0,0,0,0.15)}
+
+    @media (max-width:480px){:root{--card-w:300px;--card-h:380px}.btn{width:90%}}
+  </style>
+</head>
+<body>
+  <div class="bg" id="bg"></div>
+  <canvas id="rainCanvas"></canvas>
+
+  <main class="stage">
+    <div class="card" id="card">
+      <h1>saudmisk21's projects</h1>
+      <div class="button-group">
+        <button class="btn" onclick="window.open('https://github.com/saudmisk21/krnl','_blank')">KRNL</button>
+        <button class="btn" onclick="window.open('https://github.com/saudmisk21/spark','_blank')">Spark</button>
+        <button class="btn" onclick="window.open('https://github.com/saudmisk21/spark/blob/main/spark-for-blooket','_blank')">Spark For Blooket</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // PARALLAX EFFECT
+    (function(){
+      const card = document.getElementById('card');
+      const bg = document.getElementById('bg');
+      let mouseX = 0, mouseY = 0; let cx=0, cy=0;
+
+      window.addEventListener('mousemove', e => {
+        const w = window.innerWidth; const h = window.innerHeight;
+        mouseX = (e.clientX - w/2) / (w/2);
+        mouseY = (e.clientY - h/2) / (h/2);
+      });
+
+      window.addEventListener('scroll', () => {
+        const sc = window.scrollY;
+        bg.style.transform = `translateY(${sc * -0.08}px) scale(1.02)`;
+        card.style.transform = `translateY(${sc * -0.08}px) translateZ(0)`;
+      }, {passive:true});
+
+      function anim(){
+        cx += (mouseX - cx) * 0.08; cy += (mouseY - cy) * 0.08;
+        const tiltX = cy * 8; const tiltY = cx * -12;
+        const translateX = cx * 8; const translateY = cy * -8;
+        card.style.transform = `perspective(900px) rotateX(${tiltX}deg) rotateY(${tiltY}deg) translateX(${translateX}px) translateY(${translateY}px)`;
+        requestAnimationFrame(anim);
+      }
+      anim();
+    })();
+
+    // RAIN EFFECT
+    (function(){
+      const canvas = document.getElementById('rainCanvas');
+      const ctx = canvas.getContext('2d');
+      let W = canvas.width = innerWidth; let H = canvas.height = innerHeight;
+      const DPR = Math.max(window.devicePixelRatio || 1,1);
+      canvas.width = W * DPR; canvas.height = H * DPR; canvas.style.width = W+'px'; canvas.style.height = H+'px'; ctx.scale(DPR,DPR);
+
+      let drops = [];
+      const DROP_COUNT = Math.floor((W/100) * 8);
+
+      function makeDrop(fromTop=false){
+        const x = Math.random()*W; const y = fromTop ? Math.random()*-H : Math.random()*H;
+        const len = 10 + Math.random()*20; const speed = 220 + Math.random()*360;
+        const wind = -60 + Math.random()*120;
+        return {x,y,len,speed,wind,alpha:0.2 + Math.random()*0.6, thickness:0.9 + Math.random()*1.6};
+      }
+
+      function resetDrops(){
+        drops = [];
+        for(let i=0;i<DROP_COUNT;i++) drops.push(makeDrop(true));
+      }
+
+      let last = performance.now();
+      function frame(now){
+        const dt = (now - last)/1000; last = now;
+        ctx.clearRect(0,0,W,H);
+        ctx.lineCap = 'round';
+        for(let d of drops){
+          d.x += d.wind * dt; d.y += d.speed * dt;
+          ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x + d.wind*0.06, d.y - d.len);
+          ctx.strokeStyle = 'rgba(255,255,255,' + (d.alpha*0.12) + ')'; ctx.lineWidth = d.thickness; ctx.stroke();
+          if(d.y - d.len > H + 20 || d.x < -50 || d.x > W + 50){
+            Object.assign(d, makeDrop(true));
+          }
+        }
+        requestAnimationFrame(frame);
+      }
+
+      window.addEventListener('resize', ()=>{
+        W = canvas.width = innerWidth; H = canvas.height = innerHeight; const DPR = Math.max(window.devicePixelRatio||1,1);
+        canvas.width = W * DPR; canvas.height = H * DPR; canvas.style.width = W+'px'; canvas.style.height = H+'px'; ctx.setTransform(DPR,0,0,DPR,0,0);
+        resetDrops();
+      });
+
+      resetDrops(); requestAnimationFrame(frame);
+      const hr = new Date().getHours();
+      canvas.style.opacity = (hr>=7 && hr<=18) ? 0.35 : 0.55;
+    })();
+  </script>
+</body>
+</html>
